@@ -1,0 +1,26 @@
+services:
+  agent:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-8000}:8000"      # this computer only: the app has no login
+    environment:
+      DB_HOST_OVERRIDE: host.docker.internal
+      TZ: IST-5:30                          # "today" and "last month" follow India time, not UTC
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ${AGENT_ENV_FILE:-../.env}:/app/.env:ro
+      - ${HF_CACHE:-~/.cache/huggingface}:/root/.cache/huggingface   # reuse the downloaded models
+
+  # Public https link, only when asked for: docker compose --profile public up -d
+  # The ngrok login (NGROK_BASIC_AUTH=user:password in .env) is the only protection, so it won't start without it.
+  ngrok:
+    image: ngrok/ngrok:3-alpine
+    profiles: [public]
+    depends_on: [agent]
+    env_file: ${AGENT_ENV_FILE:-../.env}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        case "$$NGROK_BASIC_AUTH" in ?*:????????*) ;; *) echo "NGROK_BASIC_AUTH missing or password under 8 characters"; exit 1;; esac
+        exec ngrok http agent:8000 --basic-auth "$$NGROK_BASIC_AUTH" --log stdout --log-level warn

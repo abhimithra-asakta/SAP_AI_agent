@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAP AI Assistant</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #6b7385; --line: #e3e6ec;
+    --brand: #1f5eff; --brand-soft: #e9efff; --user: #1f5eff; --ok: #12805c; --warn: #b26a00;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: var(--bg);
+         display: flex; flex-direction: column; }
+
+  header { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 20px;
+           display: flex; align-items: center; gap: 14px; }
+  header .logo { width: 34px; height: 34px; border-radius: 9px; background: var(--brand); color: #fff;
+                 display: grid; place-items: center; font-weight: 700; }
+  header h1 { font-size: 17px; margin: 0; }
+  header .sub { font-size: 12.5px; color: var(--muted); }
+  header .spacer { flex: 1; }
+  .badge { font-size: 12px; padding: 4px 10px; border-radius: 99px; background: #e8f6ef; color: var(--ok); }
+  .badge.down { background: #fff3e0; color: var(--warn); }
+  button.ghost { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 12px;
+                 font: inherit; font-size: 13px; cursor: pointer; color: var(--ink); }
+  button.ghost:hover { border-color: var(--brand); color: var(--brand); }
+
+  main { flex: 1; overflow-y: auto; }
+  .thread { max-width: 860px; margin: 0 auto; padding: 24px 20px 12px; }
+
+  .welcome { text-align: center; padding: 48px 10px 24px; }
+  .welcome h2 { margin: 0 0 6px; font-size: 24px; }
+  .welcome p { color: var(--muted); margin: 0 0 22px; }
+  .starters { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; text-align: left; }
+  .starter { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+             cursor: pointer; font-size: 14px; transition: .15s; }
+  .starter:hover { border-color: var(--brand); box-shadow: 0 2px 10px rgba(31,94,255,.08); }
+  .starter small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+
+  .msg { display: flex; gap: 12px; margin: 18px 0; }
+  .msg.user { justify-content: flex-end; }
+  .msg.user .bubble { background: var(--user); color: #fff; border-radius: 16px 16px 4px 16px; max-width: 75%;
+                      padding: 10px 14px; white-space: pre-wrap; }
+  .avatar { width: 30px; height: 30px; flex: none; border-radius: 8px; background: var(--brand-soft); color: var(--brand);
+            display: grid; place-items: center; font-weight: 700; font-size: 13px; }
+  .msg.bot .body { flex: 1; min-width: 0; }
+  .msg.bot .bubble { background: var(--panel); border: 1px solid var(--line); border-radius: 4px 16px 16px 16px;
+                     padding: 12px 16px; }
+  .bubble p { margin: 0 0 10px; } .bubble p:last-child { margin-bottom: 0; }
+  .bubble ul { margin: 6px 0 10px; padding-left: 20px; }
+  .bubble em { color: var(--muted); }
+  .bubble table { border-collapse: collapse; margin: 8px 0 12px; font-size: 13.5px; width: 100%; display: block; overflow-x: auto; }
+  .bubble th, .bubble td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; white-space: nowrap; }
+  .bubble th { background: #f3f5f9; font-weight: 600; }
+  .bubble td.num, .bubble th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .bubble.error { border-color: #f1c4c4; background: #fff7f7; }
+
+  .steps { font-size: 13px; color: var(--muted); }
+  .steps .step { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .steps .step.done::before { content: "✓"; color: var(--ok); width: 14px; }
+  .steps .step.live::before { content: ""; width: 10px; height: 10px; margin: 0 2px; border-radius: 50%;
+                              border: 2px solid var(--brand); border-top-color: transparent; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 5px 12px;
+          font-size: 13px; cursor: pointer; color: var(--ink); font-family: inherit; }
+  .chip:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+  .icon { border: none; background: none; cursor: pointer; font-size: 15px; padding: 3px 5px; border-radius: 6px; opacity: .6; }
+  .icon:hover, .icon.on { opacity: 1; background: var(--brand-soft); }
+  details { margin-top: 10px; border: 1px solid var(--line); border-radius: 10px; background: #fbfcfd; }
+  details summary { cursor: pointer; padding: 8px 12px; font-size: 13px; color: var(--muted); user-select: none; }
+  details .inner { padding: 4px 12px 12px; font-size: 13px; }
+  details table { border-collapse: collapse; width: 100%; display: block; overflow-x: auto; max-height: 320px; }
+  details th, details td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; white-space: nowrap; }
+  details th { position: sticky; top: 0; background: #f3f5f9; }
+  pre.sql { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 8px; overflow-x: auto;
+            font: 12.5px/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; margin: 8px 0 0; }
+  .meta { color: var(--muted); font-size: 12.5px; margin: 6px 0; }
+
+  footer { background: var(--bg); padding: 10px 20px 14px; }
+  .composer { max-width: 860px; margin: 0 auto; background: var(--panel); border: 1px solid var(--line);
+              border-radius: 22px; padding: 10px 10px 8px 16px; box-shadow: 0 2px 12px rgba(20,30,60,.06);
+              transition: border-color .15s, box-shadow .15s; }
+  .composer:focus-within { border-color: #b9c8f5; box-shadow: 0 2px 16px rgba(31,94,255,.10); }
+  .composer.listening { border-color: #f0a3a6; box-shadow: 0 2px 16px rgba(229,72,77,.12); }
+  textarea { width: 100%; resize: none; border: none; outline: none; background: transparent; font: inherit;
+             font-size: 15.5px; line-height: 1.5; padding: 4px 0; max-height: 200px; color: var(--ink); }
+  textarea.interim { color: #4a5368; }
+  .composer-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .composer-row .status { flex: 1; font-size: 12.5px; color: var(--muted); min-height: 18px;
+                          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .composer-row .status.err { color: #c2363b; }
+  .round { width: 36px; height: 36px; flex: none; border-radius: 50%; border: none; cursor: pointer;
+           display: grid; place-items: center; background: transparent; color: var(--muted); transition: .15s; }
+  .round svg { width: 19px; height: 19px; }
+  .round:hover { background: #eef1f6; color: var(--ink); }
+  .round.mic.rec { background: #e5484d; color: #fff; }
+  .round.mic.rec:hover { background: #d33b40; }
+  .round.mic.busy { cursor: wait; opacity: .6; }
+  .round.send { background: var(--brand); color: #fff; }
+  .round.send:hover { background: #164bd6; color: #fff; }
+  .round.send:disabled { background: #c9d3ea; cursor: default; }
+  .levels { display: none; align-items: center; gap: 3px; height: 22px; }
+  .composer.listening .levels { display: flex; }
+  .levels i { display: block; width: 3px; height: 4px; border-radius: 2px; background: #e5484d; transition: height .08s; }
+  .hint { max-width: 860px; margin: 6px auto 0; font-size: 12px; color: var(--muted); }
+
+  /* ---------- voice assistant, inside the chat ---------- */
+  header button.ghost { white-space: nowrap; }
+  @media (max-width: 760px) { header .sub, #fresh { display: none; } header { gap: 8px; padding: 10px 12px; } }
+  @property --glow { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  .round.talk { position: relative; overflow: hidden; transition: transform .15s;
+                background: radial-gradient(circle at 35% 30%, #a8dcff, #3d7bff 45%, #7b3dff 75%, #ff4fa3);
+                box-shadow: inset 0 0 8px rgba(255,255,255,.55), 0 2px 10px rgba(123,61,255,.3); }
+  .round.talk:hover { transform: scale(1.08); background: radial-gradient(circle at 35% 30%, #c4e7ff, #4d86ff 45%, #8a52ff 75%, #ff66b0); }
+  .vbar { display: none; align-items: center; gap: 12px; min-height: 60px; }
+  .composer.voice { border: 2px solid transparent; padding: 8px 10px 8px 12px;
+                    background: linear-gradient(var(--panel), var(--panel)) padding-box,
+                                conic-gradient(from var(--glow), #3d7bff, #7b3dff, #ff4fa3, #ffb547, #36c9c6, #3d7bff) border-box;
+                    animation: glow 3s linear infinite; box-shadow: 0 4px 30px rgba(123,61,255,.22); }
+  .composer.voice.thinking { animation-duration: 1.1s; }
+  .composer.voice textarea, .composer.voice .composer-row { display: none; }
+  .composer.voice .vbar { display: flex; }
+  @keyframes glow { to { --glow: 360deg; } }
+  .vorb { width: 40px; height: 40px; flex: none; border-radius: 50%; cursor: pointer; transition: transform .08s linear;
+          background: radial-gradient(circle at 35% 30%, #a8dcff, #3d7bff 45%, #7b3dff 75%, #ff4fa3);
+          box-shadow: 0 0 18px rgba(90,120,255,.45), inset 0 0 10px rgba(255,255,255,.5); }
+  .composer.thinking .vorb { animation: spin .9s linear infinite; background: conic-gradient(#3d7bff, #7b3dff, #ff4fa3, #ffb547, #3d7bff); }
+  .vmid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  #wave { width: 100%; height: 38px; display: block; }
+  .vstatus { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .vhint { display: none; max-width: 860px; margin: 6px auto 0; font-size: 12px; color: var(--muted); text-align: center; }
+  body.voice-on .vhint { display: block; }
+  .msg.user .bubble.live { background: linear-gradient(135deg, #5b7cff, #8a5cff); opacity: .85; font-style: italic; min-width: 60px; }
+  .msg.user .bubble.live::after { content: "▍"; animation: blink 1s steps(2) infinite; margin-left: 2px; font-style: normal; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .msg.bot.speaking .avatar { color: #fff; background: radial-gradient(circle at 35% 30%, #a8dcff, #3d7bff 45%, #7b3dff 75%, #ff4fa3);
+                              animation: talk .45s ease-in-out infinite alternate; }
+  @keyframes talk { from { transform: scale(.94); } to { transform: scale(1.1); } }
+  .chip.listen { font-weight: 600; color: var(--brand); border-color: #c9d6ff; background: var(--brand-soft); }
+  .chip.listen.playing { color: #fff; background: linear-gradient(135deg, #3d7bff, #8a52ff); border-color: transparent; }
+  button.ghost.wake-on { background: #e8f6ef; color: var(--ok); border-color: #b7e2cd; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">₹</div>
+  <div>
+    <h1>SAP AI Assistant</h1>
+    <div class="sub">Ask about revenue, customers, products and units shipped</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="badge" id="fresh">Checking data…</span>
+  <button class="ghost" id="wakeToggle" title='Listen for "Wake up bot" while this page is open'>👂 Wake up bot: off</button>
+  <button class="ghost" id="speakToggle" title="Read answers aloud">🔊 Replies on</button>
+  <button class="ghost" id="newChat">New chat</button>
+</header>
+
+<main id="scroller">
+  <div class="thread" id="thread">
+    <div class="welcome" id="welcome">
+      <h2>What would you like to know?</h2>
+      <p>Answers come from SAP billing data with the query shown, so every number can be checked.</p>
+      <div class="starters">
+        <div class="starter" data-q="What was our total revenue in FY 2025-26?"><small>Totals</small>Total revenue in FY 2025-26</div>
+        <div class="starter" data-q="Month-wise revenue trend for FY 2025-26"><small>Trend</small>Month-wise revenue trend</div>
+        <div class="starter" data-q="Top 10 customers by revenue last financial year"><small>Customers</small>Top 10 customers last FY</div>
+        <div class="starter" data-q="How many transformers did we ship by kVA rating in FY 2025-26?"><small>Products</small>Units shipped by kVA rating</div>
+        <div class="starter" data-q="Revenue by state for FY 2025-26"><small>Geography</small>Revenue by state</div>
+        <div class="starter" data-q="Export sales by country in FY 2025-26"><small>Export</small>Export sales by country</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <form id="form" class="composer">
+    <div class="vbar" id="vbar">
+      <div class="vorb" id="vorb" title="Tap: done talking, or interrupt"></div>
+      <div class="vmid"><canvas id="wave"></canvas><div class="vstatus" id="vStatus">Listening…</div></div>
+      <button class="round" id="vClose" type="button" title="End (Esc)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+    </div>
+    <textarea id="input" rows="1" placeholder="Ask about sales… or tap the mic and speak"></textarea>
+    <div class="composer-row">
+      <div class="status" id="voiceStatus">Enter to send · Shift+Enter for a new line</div>
+      <div class="levels" id="levels"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <button class="round mic" id="mic" type="button" title="Dictate">
+        <svg id="micIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/></svg>
+      </button>
+      <button class="round talk" id="talkBtn" type="button" title="Talk to the assistant (Ctrl+Space)"></button>
+      <button class="round send" id="send" type="submit" title="Send">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+      </button>
+    </div>
+  </form>
+  <div class="vhint">Just speak · tap the orb when done or to interrupt · say "read all" for the full answer · "repeat" · "new chat" · "go to sleep" or "thank you" to end · Esc</div>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const thread = $("#thread"), scroller = $("#scroller"), input = $("#input"), send = $("#send");
+let sessionId = sessionStorage.getItem("sid") || newId();
+let busy = false;
+
+function newId() { const id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()));
+                   sessionStorage.setItem("sid", id); return id; }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function scrollDown() { scroller.scrollTop = scroller.scrollHeight; }
+
+// Small markdown renderer: paragraphs, **bold**, *italic*, `code`, bullet lists, pipe tables.
+function inline(s) {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+               .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+               .replace(/`([^`]+)`/g, "<code>$1</code>");
+}
+const isNum = v => /^[-–]?₹?[\d,]+(\.\d+)?( ?(Cr|lakh|%))?$/.test(v.trim());
+function md(text) {
+  const lines = String(text || "").replace(/\r/g, "").split("\n");
+  let html = "", i = 0;
+  while (i < lines.length) {
+    const l = lines[i];
+    if (/^\s*\|/.test(l)) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(cells);
+      const [head, ...rest] = body;
+      const numCol = head.map((_, c) => rest.length && rest.every(r => isNum(r[c] || "") || !(r[c] || "").trim() || r[c] === "-"));
+      html += "<table><thead><tr>" + head.map((h, c) => `<th class="${numCol[c] ? "num" : ""}">${inline(h)}</th>`).join("") +
+              "</tr></thead><tbody>" + rest.map(r => "<tr>" + r.map((v, c) => `<td class="${numCol[c] ? "num" : ""}">${inline(v)}</td>`).join("") + "</tr>").join("") +
+              "</tbody></table>";
+      continue;
+    }
+    if (/^\s*[-*] /.test(l)) {
+      html += "<ul>";
+      while (i < lines.length && /^\s*[-*] /.test(lines[i])) html += "<li>" + inline(lines[i++].replace(/^\s*[-*] /, "")) + "</li>";
+      html += "</ul>"; continue;
+    }
+    if (!l.trim()) { i++; continue; }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^\s*(\||[-*] )/.test(lines[i])) para.push(lines[i++]);
+    html += "<p>" + para.map(inline).join("<br>") + "</p>";
+  }
+  return html;
+}
+
+function addUser(q, live) {
+  $("#welcome")?.remove();
+  thread.insertAdjacentHTML("beforeend", `<div class="msg user"><div class="bubble${live ? " live" : ""}">${esc(q)}</div></div>`);
+  scrollDown();
+  return thread.lastElementChild.querySelector(".bubble");
+}
+
+function addBot() {
+  const el = document.createElement("div");
+  el.className = "msg bot";
+  el.innerHTML = `<div class="avatar">AI</div><div class="body"><div class="bubble"><div class="steps"></div></div></div>`;
+  thread.appendChild(el); scrollDown();
+  return el;
+}
+
+function setStep(el) {
+  // One spinner and "Checking…" while the answer is worked out; the steps behind it are not shown.
+  const steps = el.querySelector(".steps");
+  if (steps.childElementCount) return;
+  steps.innerHTML = `<div class="step live">Checking…</div>`;
+  scrollDown();
+}
+
+function fmtCell(v) {
+  if (v === null || v === undefined) return "–";
+  if (typeof v === "number") return v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  return esc(v);
+}
+
+function renderAnswer(el, d) {
+  const body = el.querySelector(".body");
+  let html = `<div class="bubble">${md(d.answer)}</div>`;
+  const period = d.period ? `${d.period.label || ""} (${d.period.start} to ${d.period.end})` : "";
+  if (d.sql || (d.rows && d.rows.length)) {
+    const cols = d.columns || [];
+    const rows = (d.rows || []).slice(0, 200);
+    html += `<details><summary>Data and how it was calculated · ${(d.rows || []).length} row(s)</summary><div class="inner">`;
+    if (period) html += `<div class="meta">Period: ${esc(period)}</div>`;
+    if (d.metric_used) html += `<div class="meta">Definition: ${esc(d.metric_used)}</div>`;
+    (d.assumptions || []).forEach(a => html += `<div class="meta">• ${esc(a)}</div>`);
+    if (rows.length) html += "<table><thead><tr>" + cols.map(c => `<th>${esc(c)}</th>`).join("") + "</tr></thead><tbody>" +
+        rows.map(r => "<tr>" + cols.map(c => `<td>${fmtCell(r[c])}</td>`).join("") + "</tr>").join("") + "</tbody></table>";
+    if (d.sql) html += `<pre class="sql">${esc(d.sql)}</pre>`;
+    html += `<div class="tools" style="margin-top:8px"><button class="chip" data-act="csv">Download CSV</button>
+             <button class="chip" data-act="copy">Copy SQL</button></div></div></details>`;
+  }
+  html += `<div class="tools">` + (d.suggestions || []).map(s => `<button class="chip" data-q="${esc(s)}">${esc(s)}</button>`).join("") +
+          `<span style="flex:1"></span><button class="chip listen" data-act="speak" title="Read the whole answer aloud">🔊 Listen</button>
+           <button class="icon" data-fb="1" title="Helpful">👍</button>
+           <button class="icon" data-fb="-1" title="Not helpful">👎</button></div>`;
+  body.innerHTML = html;
+
+  body.querySelectorAll("[data-q]").forEach(b => b.onclick = () => ask(b.dataset.q));
+  body.querySelectorAll("[data-fb]").forEach(b => b.onclick = () => {
+    body.querySelectorAll("[data-fb]").forEach(x => x.classList.remove("on")); b.classList.add("on");
+    fetch("/feedback", { method: "POST", headers: { "Content-Type": "application/json" },
+                         body: JSON.stringify({ session_id: sessionId, score: Number(b.dataset.fb) }) });
+  });
+  const sp = body.querySelector('[data-act="speak"]');
+  if (sp) sp.onclick = () => listen(d, sp);
+  if (d.autoSpeak) speak(spokenText(d));
+  const csv = body.querySelector('[data-act="csv"]');
+  if (csv) csv.onclick = () => {
+    const cols = d.columns || [];
+    const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const text = [cols.map(q).join(","), ...(d.rows || []).map(r => cols.map(c => q(r[c])).join(","))].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/csv" }));
+    a.download = "sales-answer.csv"; a.click();
+  };
+  const copy = body.querySelector('[data-act="copy"]');
+  if (copy) copy.onclick = () => { navigator.clipboard.writeText(d.sql || ""); copy.textContent = "Copied"; };
+  scrollDown();
+}
+
+function renderError(el, text) {
+  el.querySelector(".body").innerHTML = `<div class="bubble error">${esc(text)}</div>`;
+}
+
+// Ask one question. Resolves to the answer data (null on error), so the voice assistant can speak it.
+async function ask(q, opts = {}) {
+  q = (q || "").trim();
+  if (!q || busy) return null;
+  let result = null;
+  const byVoice = lastInputWasVoice && q === voiceText; lastInputWasVoice = false; setStatus("");
+  stopSpeaking();
+  busy = true; send.disabled = true; input.value = ""; autosize();
+  if (opts.userEl && opts.userEl.isConnected) { opts.userEl.textContent = q; opts.userEl.classList.remove("live"); }
+  else addUser(q);
+  const el = addBot();
+  if (opts.botEl) opts.botEl(el);
+  setStep(el);
+  try {
+    const res = await fetch("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+                                       body: JSON.stringify({ question: q, session_id: sessionId }) });
+    if (!res.ok) throw new Error(`Server returned ${res.status}`);
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = "", done = false;
+    while (!done) {
+      const chunk = await reader.read();
+      if (chunk.done) break;
+      buf += dec.decode(chunk.value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const ev = (raw.match(/^event: (.*)$/m) || [])[1];
+        const data = JSON.parse((raw.match(/^data: (.*)$/m) || [, "{}"])[1]);
+        if (ev === "status") setStep(el);
+        else if (ev === "answer") { data.autoSpeak = byVoice && !opts.voice; renderAnswer(el, data); result = data; done = true; }
+        else if (ev === "error") { renderError(el, data.answer); done = true; }
+      }
+    }
+  } catch (e) {
+    renderError(el, "Couldn't reach the assistant. Is the server running? (" + e.message + ")");
+  }
+  busy = false; send.disabled = false;
+  if (!opts.voice) input.focus();                          // no phone keyboard popping up mid-conversation
+  return result;
+}
+
+// ---------- voice: dictation like a chat app ----------
+// Tap the mic: words appear in the box as you speak; our fast Whisper model re-reads the recording every
+// ~1.5 s. The browser's own speech recognition is not used: Chrome's sends the audio to Google. Tap again: our accurate Whisper pass (it knows customer names)
+// replaces the text. Nothing is sent until you press send.
+const mic = $("#mic"), voiceStatus = $("#voiceStatus"), composer = $("#form"), levelBars = [...document.querySelectorAll("#levels i")];
+const HINT = "Enter to send · Shift+Enter for a new line";
+const MIC_SVG = mic.innerHTML;
+const STOP_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2"/></svg>';
+const MAX_REC_SECONDS = 60, LIVE_EVERY_MS = 1500;
+let recorder = null, chunks = [], recStart = 0, prefix = "", liveBusy = false, liveTimer = null, stopTimer = null;
+let audioCtx = null, analyser = null, levelRaf = null, finalising = false;
+let lastInputWasVoice = false, voiceText = "";
+let pendingSend = false, liveSnapshot = "";          // Send pressed before the final text was ready
+
+function setStatus(text, err) { voiceStatus.textContent = text || HINT; voiceStatus.className = "status" + (err ? " err" : ""); }
+function pickMime() {
+  const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  return (window.MediaRecorder && types.find(t => MediaRecorder.isTypeSupported(t))) || "";
+}
+function showText(t, interim) {
+  input.value = (prefix ? prefix + " " : "") + (t || "");
+  input.classList.toggle("interim", !!interim);
+  autosize(); input.scrollTop = input.scrollHeight;
+}
+async function postAudio(blob, mode) {                    // mode: "live", "wake", "stop", or none for the final text
+  const ext = (blob.type.split("/")[1] || "webm").split(";")[0];
+  const form = new FormData(); form.append("audio", blob, "question." + ext);
+  const qs = mode ? `?${mode}=true` : "";
+  const res = await fetch("/transcribe" + qs, { method: "POST", body: form });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.detail || ("server returned " + res.status));
+  return d.text || "";
+}
+async function liveTick() {
+  if (liveBusy || !recorder || recorder.state !== "recording" || !chunks.length) return;
+  liveBusy = true;
+  try {
+    const t = await postAudio(new Blob(chunks, { type: recorder.mimeType }), "live");
+    if (recorder && recorder.state === "recording" && t) showText(t, true);
+  } catch (e) { /* a missed live update is fine; the final pass still runs */ }
+  liveBusy = false;
+}
+function drawLevels() {
+  if (!analyser) return;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(data);
+  let peak = 0; for (const v of data) peak = Math.max(peak, Math.abs(v - 128));
+  const level = Math.min(1, peak / 50);
+  levelBars.forEach((b, i) => { const k = 0.45 + 0.55 * Math.abs(Math.sin(Date.now() / 140 + i * 1.3));
+                                b.style.height = Math.max(4, Math.round(22 * level * k)) + "px"; });
+  const s = Math.floor((Date.now() - recStart) / 1000);
+  if (!finalising) setStatus(`Listening… ${s}s · tap ■ when you finish`);
+  if (s >= MAX_REC_SECONDS) stopRecording();
+  levelRaf = requestAnimationFrame(drawLevels);
+}
+async function startRecording() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { setStatus("Voice needs a recent browser and an https:// address.", true); return; }
+  stopSpeaking();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { setStatus("Microphone blocked: allow microphone access for this site, then try again.", true); return; }
+  const mime = pickMime();
+  recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+  chunks = []; prefix = input.value.trim(); finalising = false; pendingSend = false;
+  recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => finishRecording(stream);
+  recorder.start(500);                                   // a chunk every 0.5 s, so live text can follow
+  recStart = Date.now();
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = audioCtx.createAnalyser(); analyser.fftSize = 512;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+  } catch (e) { analyser = null; }
+  composer.classList.add("listening");
+  mic.classList.add("rec"); mic.innerHTML = STOP_SVG; mic.title = "Stop";
+  liveTimer = setInterval(liveTick, LIVE_EVERY_MS);
+  drawLevels();
+}
+function stopRecording() {
+  if (recorder && recorder.state === "recording") recorder.stop();
+}
+async function finishRecording(stream) {
+  clearInterval(liveTimer); liveTimer = null; cancelAnimationFrame(levelRaf);
+  stream.getTracks().forEach(t => t.stop());
+  if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; analyser = null; }
+  composer.classList.remove("listening");
+  mic.classList.remove("rec"); mic.innerHTML = MIC_SVG; mic.title = "Dictate";
+  const blob = new Blob(chunks, { type: recorder.mimeType });
+  if (blob.size < 1000) { pendingSend = false; showText("", false); setStatus("Didn't catch that. Tap the mic and speak a little longer.", true); return; }
+  // The live text can be edited right away. The accurate pass runs meanwhile and replaces it only if the
+  // user has not touched it. The live text may lack the last words, so Send waits for the accurate one.
+  const liveText = liveSnapshot = input.value;
+  input.classList.remove("interim");
+  const haveLive = liveText.trim() && liveText.trim() !== prefix;
+  if (haveLive) { lastInputWasVoice = true; voiceText = liveText.trim(); input.focus(); }
+  finalising = true; mic.classList.add("busy");
+  setStatus(pendingSend ? "Sending when the text is ready…" : haveLive ? "Finishing the text…" : "Turning speech into text…");
+  try {
+    const t = await postAudio(blob);
+    const untouched = input.value === liveText && !busy;
+    if (!t) pendingSend = false;
+    if (untouched) {
+      if (t) {
+        showText(t, false);
+        lastInputWasVoice = true; voiceText = input.value.trim();
+        input.focus(); input.setSelectionRange(input.value.length, input.value.length);
+      } else if (!haveLive) { setStatus("Didn't catch any words. Try again a little closer to the mic.", true); return; }
+    }
+    setStatus(input.value.trim() ? "Check the text, edit if needed, then send" : "");
+  } catch (e) {
+    pendingSend = false;
+    setStatus(haveLive ? "Couldn't finish the text: check it before sending" : "Couldn't turn the recording into text: " + e.message, true);
+  } finally { mic.classList.remove("busy"); finalising = false; }
+  if (pendingSend) { pendingSend = false; ask(input.value); }
+}
+// Enter or Send. While dictating it also ends the recording; the question goes out once its final text is in.
+function submitInput() {
+  if (recorder && recorder.state === "recording") { pendingSend = true; stopRecording(); return; }
+  if (finalising && input.value === liveSnapshot) { pendingSend = true; setStatus("Sending when the text is ready…"); return; }
+  ask(input.value);
+}
+mic.onclick = () => {
+  if (mic.classList.contains("busy")) return;
+  if (recorder && recorder.state === "recording") stopRecording(); else startRecording();
+};
+input.addEventListener("input", () => { input.classList.remove("interim"); if (!input.value) setStatus(""); });
+
+// ---------- spoken answers (the phone's / browser's own voice) ----------
+let voiceReplies = localStorage.getItem("voiceReplies") !== "off";
+const speakToggle = $("#speakToggle");
+function showSpeakToggle() { speakToggle.textContent = voiceReplies ? "🔊 Replies on" : "🔇 Replies off"; }
+speakToggle.onclick = () => { voiceReplies = !voiceReplies; localStorage.setItem("voiceReplies", voiceReplies ? "on" : "off");
+                              if (!voiceReplies) stopSpeaking(); showSpeakToggle(); };
+showSpeakToggle();
+
+function spokenText(d) {
+  if (d.spoken) return d.spoken;
+  // replies without a spoken version (clarifications, no-data notes): plain text, first two sentences
+  const plain = String(d.answer || "").replace(/\|.*\|/g, " ").replace(/[*_`#>]/g, "").replace(/₹/g, "rupees ")
+                                       .replace(/\s+/g, " ").trim();
+  return (plain.match(/[^.!?]+[.!?]?/g) || [plain]).slice(0, 2).join(" ").trim();
+}
+// A female English voice. Voices on the device come first, so the answer text is not sent to an online
+// voice service; Indian English is preferred, then British, then any English.
+const FEMALE_VOICES = /(heera|neerja|veena|kalpana|swara|aditi|raveena|zira|aria|jenny|michelle|sonia|libby|hazel|susan|natasha|clara|emma|ava|allison|samantha|karen|moira|tessa|fiona|serena|victoria|catherine|female|woman)/i;
+const MALE_VOICES = /(prabhat|ravi|hemant|madhur|david|mark|guy|ryan|george|daniel|james|alex|fred|rishi|aaron|thomas|\bmale\b)/i;
+let chosenVoice = null;
+function pickVoice() {
+  if (chosenVoice) return chosenVoice;
+  const vs = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang));
+  if (!vs.length) return null;
+  const score = v => (FEMALE_VOICES.test(v.name) ? 100 : 0) - (MALE_VOICES.test(v.name) ? 100 : 0)
+                     + (v.localService ? 30 : 0) + (/en[-_]IN/i.test(v.lang) ? 20 : /en[-_]GB/i.test(v.lang) ? 8 : 0)
+                     + (/natural|neural|premium|enhanced/i.test(v.name) ? 5 : 0);
+  chosenVoice = vs.sort((a, b) => score(b) - score(a))[0];
+  chosenVoice.female = FEMALE_VOICES.test(chosenVoice.name);
+  return chosenVoice;
+}
+function voiceFor(u) {
+  const v = pickVoice();
+  if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "en-IN";
+  u.pitch = v && v.female ? 1.0 : 1.2;                    // no known female voice: lift the pitch a little
+}
+// Speak text as a queue of sentence-sized utterances (Chrome stops long single utterances after ~15 s).
+// Resolves when the last one ends, or when speech is stopped.
+let speechRun = 0;
+function sayText(text) {
+  return new Promise(res => {
+    if (!("speechSynthesis" in window) || !text) return res();
+    speechSynthesis.cancel();
+    const run = ++speechRun;
+    const parts = String(text).split(/(?<=[.!?;])\s+|\n+/)     // sentence ends, never the dot in 336.13
+      .flatMap(p => p.length > 220 ? p.split(/,\s+/) : [p]).map(p => p.trim()).filter(Boolean);
+    let left = parts.length, finished = false;
+    const end = () => { if (!finished) { finished = true; clearTimeout(guard); res(); } };
+    const guard = setTimeout(end, 4000 + String(text).length * 90);   // some browsers never fire onend
+    for (const part of parts) {
+      const u = new SpeechSynthesisUtterance(part.replace(/₹\s?/g, ""));
+      voiceFor(u); u.rate = 1.0;
+      u.onend = () => { if (run !== speechRun || --left <= 0) end(); };
+      u.onerror = end;
+      speechSynthesis.speak(u);
+    }
+  });
+}
+function speak(text, force) {
+  if (!text || (!voiceReplies && !force)) return;
+  sayText(text);
+}
+function stopSpeaking() { speechRun++; if ("speechSynthesis" in window) speechSynthesis.cancel(); }
+
+// The whole answer as speech: paragraphs as written, each table row as one sentence
+// ("1, Southern Power Distribution Company, Andhra Pradesh, net revenue 336.13 crore rupees").
+function sayable(s) {
+  return String(s || "")
+    .replace(/[*_`#>]/g, "")
+    .replace(/(-?)₹\s?([\d,]+(?:\.\d+)?)\s?Cr\b/g, (m, neg, n) => `${neg ? "minus " : ""}${n} crore rupees`)
+    .replace(/(-?)₹\s?([\d,]+(?:\.\d+)?)\s?lakh\b/g, (m, neg, n) => `${neg ? "minus " : ""}${n} lakh rupees`)
+    .replace(/(-?)₹\s?([\d,]+(?:\.\d+)?)/g, (m, neg, n) => `${neg ? "minus " : ""}${n} rupees`)
+    .replace(/\bFY ?(\d{4})-(\d{2})\b/g, "financial year $1 to $2")
+    .replace(/\bkVA\b/g, "K V A").replace(/\bMVA\b/g, "M V A")
+    .replace(/\s+/g, " ").trim();
+}
+function fullSpeech(d) {
+  const out = [], lines = String(d.answer || "").replace(/\r/g, "").split("\n");
+  for (let i = 0; i < lines.length; i++) {
+    if (/^\s*\|/.test(lines[i])) {
+      const rows = [];
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+      i--;
+      const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+      const [head, ...body] = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r)).map(cells);
+      for (const r of body) {
+        const said = r.map((v, c) => {
+          const h = (head[c] || "").trim();
+          if (!v || v === "-" || v === "–") return "";
+          if (c === 0 || /^(#|rank|no\.?|customer|name|state|month|country|product|material)$/i.test(h)) return v;
+          return `${h.toLowerCase()} ${v}`;
+        }).filter(Boolean).join(", ");
+        out.push(sayable(said) + ".");
+      }
+    } else if (lines[i].trim()) {
+      const t = sayable(lines[i].replace(/^\s*[-*] /, ""));
+      out.push(/[.!?:]$/.test(t) ? t : t + ".");
+    }
+  }
+  return out.join(" ");
+}
+// Listen button: reads the whole answer; tap again to stop.
+let listenBtn = null;
+function setListen(btn, on) { if (btn) { btn.classList.toggle("playing", on); btn.textContent = on ? "⏹ Stop" : "🔊 Listen"; } }
+async function listen(d, btn) {
+  const wasMe = listenBtn === btn;
+  stopSpeaking(); setListen(listenBtn, false); listenBtn = null;
+  if (wasMe) return;                                     // second tap = stop
+  listenBtn = btn; setListen(btn, true);
+  await sayText(fullSpeech(d));
+  if (listenBtn === btn) { setListen(btn, false); listenBtn = null; }
+}
+if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => { chosenVoice = null; };
+
+// ---------- voice assistant: hands-free, inside the chat ----------
+// Tap the orb button (or Ctrl+Space, or say "Wake up bot"): the chat box turns into a
+// glowing voice bar. Your words appear live as a chat bubble, the question is asked when you stop
+// talking, the answer lands in the chat and a short version is spoken; then it listens for a follow-up.
+// Speech to text is our own Whisper only (no browser speech service). Silence ends it.
+const vorb = $("#vorb"), vStatus = $("#vStatus"), wave = $("#wave"), talkBtn = $("#talkBtn"), wakeToggle = $("#wakeToggle");
+const VA = { open: false, token: 0, stream: null, ctx: null, analyser: null, buf: null, floor: 0.01,
+             current: null, last: null, offered: [], wakeOn: false, phase: "", level: 0, raf: null, liveEl: null, speakingEl: null };
+const WAKE_WORD = "wake up bot";
+const ASSISTANT_NAME = "SAP AI Assistant";
+const ACTIVATION_RESPONSE = "Yes, I'm listening.";
+const CHECKING_RESPONSE = "Let me check.";
+const CHECKING_AFTER_MS = 600;   // saved answers arrive sooner than this and need no "Let me check"
+const SLEEP_COMMAND = "Go to sleep";
+const SLEEP_RESPONSE = 'Okay, going to sleep. Say "Wake up bot" when you need me.';
+const END_SILENCE_MS = 1000;     // this much quiet after speech ends the turn
+const WAKE_CLIP_MS = 4000;       // longest clip checked for the wake word
+const FIRST_WAIT_MS = 8000;      // nothing said after opening: close
+const FOLLOW_WAIT_MS = 6000;     // nothing said after an answer: close
+const MAX_TURN_MS = 30000;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function vaMic() {
+  if (VA.stream && VA.stream.active) { if (VA.ctx.state === "suspended") await VA.ctx.resume(); return true; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) throw new Error("Voice needs a recent browser and an https:// address.");
+  try { VA.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+  catch (e) { throw new Error("Microphone blocked: allow microphone access for this site, then try again."); }
+  VA.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  VA.analyser = VA.ctx.createAnalyser(); VA.analyser.fftSize = 1024;
+  VA.buf = new Float32Array(VA.analyser.fftSize);
+  VA.ctx.createMediaStreamSource(VA.stream).connect(VA.analyser);
+  return true;
+}
+function vaReleaseMic() {
+  if (VA.stream) VA.stream.getTracks().forEach(t => t.stop());
+  if (VA.ctx) VA.ctx.close().catch(() => {});
+  VA.stream = VA.ctx = VA.analyser = null;
+}
+function vaLevel() {                                      // loudness 0..1 (RMS)
+  VA.analyser.getFloatTimeDomainData(VA.buf);
+  let sum = 0; for (const v of VA.buf) sum += v * v;
+  return Math.sqrt(sum / VA.buf.length);
+}
+
+// Record one utterance. Ends after END_SILENCE_MS of quiet following speech, after `noSpeech` ms with no
+// speech at all (blob = null), or when stop(true) is called (tap = "I'm done"). Only one runs at a time.
+function vaRecord({ endSilence = END_SILENCE_MS, noSpeech = FIRST_WAIT_MS, maxMs = MAX_TURN_MS, onLive, showLevel, own } = {}) {
+  const mime = pickMime();
+  const rec = new MediaRecorder(VA.stream, mime ? { mimeType: mime } : undefined);
+  const chunks = [];
+  let heard = false, force = false, speechMs = 0, quietSince = 0, last = performance.now(), liveBusy = false;
+  const t0 = last;
+  let resolve; const done = new Promise(r => resolve = r);
+  const stop = send => { force = !!send; if (rec.state === "recording") rec.stop(); };
+  // setInterval, not requestAnimationFrame: it keeps running (slower) when the tab is in the background.
+  const vad = setInterval(() => {
+    if (!VA.analyser) { clearInterval(vad); stop(false); return; }   // the mic was released meanwhile
+    const now = performance.now(), dt = now - last; last = now;
+    const lv = vaLevel(), thr = Math.max(0.012, VA.floor * 2.5);
+    if (showLevel) VA.level = lv;
+    if (lv > thr) { speechMs += dt; quietSince = 0; if (speechMs > 150) heard = true; }
+    else {
+      if (!heard) VA.floor = VA.floor * 0.97 + lv * 0.03;  // learn the room's background noise
+      speechMs = Math.max(0, speechMs - dt / 2);
+      if (heard && !quietSince) quietSince = now;
+    }
+    const el = now - t0;
+    if ((heard && quietSince && now - quietSince > endSilence) || (!heard && el > noSpeech) || el > maxMs) stop(heard);
+  }, 50);
+  const live = onLive && setInterval(async () => {
+    if (!heard || liveBusy || quietSince || !chunks.length || rec.state !== "recording") return;
+    liveBusy = true;
+    try { const t = await postAudio(new Blob(chunks, { type: rec.mimeType }), "live"); if (rec.state === "recording" && t) onLive(t); }
+    catch (e) { /* a missed live caption is fine */ }
+    liveBusy = false;
+  }, 1500);
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    clearInterval(vad); clearInterval(live); VA.level = 0;
+    if (VA.current && VA.current.done === done) VA.current = null;
+    resolve((heard || force) && chunks.length ? new Blob(chunks, { type: rec.mimeType }) : null);
+  };
+  rec.start(250);
+  const handle = { stop, done };
+  if (!own) VA.current = handle;                          // `own`: a side recorder (stop words while speaking)
+  return handle;
+}
+
+function vaSet(phase, state) {
+  VA.phase = phase;
+  composer.classList.toggle("thinking", phase === "thinking");
+  if (state !== undefined) vStatus.textContent = state;
+}
+// The flowing wave: three coloured lines whose height follows the voice (listening), a gentle
+// shimmer (thinking) or a speech-like pulse (speaking).
+function drawWave() {
+  if (!VA.open) return;
+  const dpr = window.devicePixelRatio || 1, w = wave.clientWidth, h = wave.clientHeight;
+  if (wave.width !== Math.round(w * dpr)) { wave.width = Math.round(w * dpr); wave.height = Math.round(h * dpr); }
+  const c = wave.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const t = performance.now() / 1000;
+  let target = 0.06;
+  if (VA.phase === "listening") target = Math.min(1, 0.05 + VA.level * 9);
+  else if (VA.phase === "speaking") target = 0.35 + 0.3 * Math.abs(Math.sin(t * 7.3) * Math.sin(t * 2.1));
+  else if (VA.phase === "thinking") target = 0.12;
+  VA.amp = (VA.amp || 0) + (target - (VA.amp || 0)) * 0.18;
+  const layers = [["#3d7bff", 1, 1.6, 0], ["#8a52ff", 0.75, 2.3, 1.7], ["#ff4fa3", 0.55, 3.1, 3.4]];
+  for (const [col, k, f, ph] of layers) {
+    c.beginPath();
+    for (let x = 0; x <= w; x += 2) {
+      const u = x / w, env = Math.sin(Math.PI * u) ** 2;                   // calm at both ends
+      const y = h / 2 + Math.sin(u * Math.PI * 2 * f + t * (VA.phase === "thinking" ? 5 : 3) + ph) * env * (h / 2 - 2) * VA.amp * k;
+      x ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.strokeStyle = col; c.globalAlpha = 0.85; c.lineWidth = 2.2; c.stroke();
+  }
+  c.globalAlpha = 1;
+  vorb.style.transform = VA.phase === "listening" ? `scale(${(1 + Math.min(VA.level * 6, 0.35)).toFixed(3)})` : "";
+  VA.raf = requestAnimationFrame(drawWave);
+}
+function vaSay(text) { return sayText(text); }          // speak; resolves when finished or interrupted
+function vaChime(up) {                                    // short two-note sound on open / close
+  try {
+    const ctx = VA.ctx || new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.09].forEach((at, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + at;
+      o.frequency.value = (up ? [660, 990] : [880, 520])[i];
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.18);
+    });
+  } catch (e) {}
+}
+
+const norm = t => String(t || "").toLowerCase().replace(/[^a-z0-9' ]+/g, " ").replace(/\s+/g, " ").trim();
+// "Wake up bot". At the start of a clip, also as Whisper often mishears it ("wakeup bot", "wake up, but",
+// "wake up, bud", "wake up boat"). Later in a clip (other talk in the room came first) only "wake up bot"
+// itself counts, so ordinary sentences like "we need to wake up, but..." do not wake it.
+const WAKE_START = /^(?:ok |okay |hey |hi )?(?:wake|woke|wakes|weak) ?up ?(?:the |a )?(?:bot|bots|but|bud|buddy|boat|bought|bott|bod|bob|boss|board|bart|pot|butt)\b\s*(?:please\b)?\s*(.*)$/;
+const WAKE_ANY = /(?:^|\s)(?:ok |okay |hey |hi )?wake ?up ?(?:the )?bots?\b\s*(?:please\b)?\s*(.*)$/;
+function matchWake(text) {                                // null = not the wake phrase; "" = wake only; else the question
+  const n = norm(text), m = n.match(WAKE_START) || n.match(WAKE_ANY);
+  return m ? m[1].trim() : null;
+}
+// After an answer the assistant offers up to two of its suggested questions. "Yes" or "the first one"
+// asks the first, "the second one" the second; anything else is a new question.
+function vaPickSuggestion(q) {
+  const offered = VA.offered || [], n = norm(q);
+  if (!offered.length) return null;
+  if (/^(?:yes|yeah|yep|sure|ok|okay|yes please|sure please|go ahead|do that|the first|first|first one|the first one|1st|number one|one|option one|the first question)(?: one| please)?$/.test(n)) return offered[0];
+  if (offered[1] && /^(?:the second|second|second one|the second one|2nd|number two|two|option two|the other one|the other|the second question|the last one)(?: one| please)?$/.test(n)) return offered[1];
+  return null;
+}
+function vaOfferText(d) {
+  const s = (d && d.intent === "data_question" && d.suggestions || []).slice(0, 2).map(x => x.replace(/[?.!]+$/, ""));
+  VA.offered = s;
+  if (!s.length) return "";
+  const lower = x => x.charAt(0).toLowerCase() + x.slice(1);
+  return s.length === 1 ? `You could also ask: ${s[0]}. Any other questions?`
+                        : `You could also ask: ${s[0]}, or ${lower(s[1])}. Any other questions?`;
+}
+// "Stop" and "go to sleep" are found inside a short phrase too: Whisper writes "Stop, go to sleep." or
+// "Okay, stop." and people add "please" or "now". A longer sentence or one about sales data is a question.
+function vaStopCommand(q) {
+  const n = norm(q), words = n ? n.split(" ").length : 0;
+  if (!words || words > 7 || /\d|revenue|sales|customer|order|invoice|billing|transformer|kva|mva|unit/.test(n)) return null;
+  if (/\b(?:go(?:ing)? (?:back )?to sleep|sleep now|sleep mode|you can sleep|sleep)\b/.test(n)) return "sleep";
+  if (/\b(?:stop|stop it|stop talking|stop please|cancel|exit|quit|goodbye|bye|shut up|be quiet|quiet|enough|that's enough|that's all|thats all|that's it|never ?mind)\b/.test(n)) return "close";
+  return null;
+}
+function vaCommand(q) {
+  const n = norm(q).replace(/^(?:(?:so|well|um|uh|and|alright|all right|great|ok|okay) )+/, "");  // "So, thank you."
+  const stop = vaStopCommand(q);
+  if (stop) return stop;
+  if (/^(close|thank you|thanks|thank you so much|no|no thanks|no thank you|nothing|ok thanks|okay thanks|ok thank you|okay thank you)$/.test(n)) return "close";
+  if (/^(repeat|repeat that|say (that|it) again|come again|pardon|sorry what|what did you say)$/.test(n)) return "repeat";
+  if (/^(read (it )?all|read all of it|read (it|that|the answer|everything)( all)?|read (the |it )?(full|whole|complete)( answer)?|read the (full|whole|complete) answer|full answer|the full answer|tell me more|more details?|give me (the )?details|details please|read more|read the table)$/.test(n)) return "full";
+  if (/^(new chat|start over|start again|new conversation|clear (the )?chat)$/.test(n)) return "new";
+  return null;
+}
+
+async function vaOpen(firstQuestion, greet) {
+  if (VA.open) return;
+  if (recorder && recorder.state === "recording") stopRecording();       // end any dictation
+  VA.open = true; stopSpeaking();
+  composer.classList.add("voice"); document.body.classList.add("voice-on");
+  vaSet("listening", "Listening…"); drawWave();
+  if (VA.current) { VA.current.stop(false); await VA.current.done; }     // the wake listener's clip
+  try { await vaMic(); }
+  catch (e) { vaSet("error", e.message); await sleep(3000); vaClose(); return; }
+  vaChime(true);
+  if (greet && !firstQuestion) {                         // woken by the wake word alone: answer, then listen
+    const my = VA.token;
+    await vaReply(ACTIVATION_RESPONSE);
+    if (!VA.open || my !== VA.token) return;
+  }
+  vaConversation(firstQuestion || null);
+}
+function vaClose() {
+  if (!VA.open) return;
+  VA.open = false; VA.token++; VA.offered = [];
+  if (VA.current) VA.current.stop(false);
+  speechSynthesis.cancel(); vaSpeaking(null); vaDropLive();
+  cancelAnimationFrame(VA.raf);
+  composer.classList.remove("voice", "thinking"); document.body.classList.remove("voice-on");
+  vaChime(false);
+  if (!VA.wakeOn) vaReleaseMic();                         // mic light off unless waiting for the wake word
+  input.focus();
+}
+function vaDropLive() { if (VA.liveEl && VA.liveEl.classList.contains("live")) VA.liveEl.closest(".msg").remove(); VA.liveEl = null; }
+function vaLive(text) {                                   // the user's words, live, as a chat bubble
+  if (!VA.liveEl || !VA.liveEl.isConnected) VA.liveEl = addUser(text, true);
+  else { VA.liveEl.textContent = text; scrollDown(); }
+}
+function vaSpeaking(botEl) {
+  if (VA.speakingEl) VA.speakingEl.classList.remove("speaking");
+  VA.speakingEl = botEl; if (botEl) botEl.classList.add("speaking");
+}
+// Speak, with the bar and the chat message animated. While it speaks it also listens, for "stop" or
+// "go to sleep" only: short clips go to the fast Whisper, ahead of other clips, and anything else (including its own voice
+// coming back from the speaker) is ignored. Saying one of them cuts the reply off and closes.
+async function vaReply(text, botEl) {
+  vaSet("speaking", 'Speaking… say "stop" or tap the orb to interrupt');
+  vaSpeaking(botEl || null);
+  const my = VA.token;
+  let speaking = true, rec = null, heardCmd = null;
+  const bargeIn = (async () => {
+    while (speaking && VA.open && my === VA.token) {
+      rec = vaRecord({ endSilence: 500, noSpeech: 60000, maxMs: 3000, own: true });
+      const blob = await rec.done;
+      if (!blob) continue;
+      let t = "";
+      try { t = await postAudio(blob, "stop"); } catch (e) {}
+      const cmd = vaStopCommand(t);
+      if (!cmd || !VA.open || my !== VA.token) continue;
+      if (speaking) { heardCmd = cmd; speaking = false; stopSpeaking(); }
+      else if (VA.phase !== "thinking") {                 // said just as this reply ended: still means stop
+        await vaSay(cmd === "sleep" && VA.wakeOn ? "Okay, going to sleep." : "Okay.");
+        if (my === VA.token) vaClose();
+      }
+    }
+  })();
+  await vaSay(text);
+  speaking = false;
+  if (rec) rec.stop(false);
+  vaSpeaking(null);
+  if (heardCmd && VA.open && my === VA.token) {
+    await vaSay(heardCmd === "sleep" && VA.wakeOn ? "Okay, going to sleep." : "Okay.");
+    vaClose();
+  }
+  return heardCmd;
+}
+
+async function vaConversation(q) {
+  const my = ++VA.token;
+  const alive = () => VA.open && my === VA.token;
+  let followUp = false, carry = null;                     // carry: a recording already running
+  const onLive = t => { if (alive()) vaLive(t); };
+  while (alive()) {
+    if (!q) {
+      if (!carry) {
+        vaSet("listening", (VA.offered || []).length ? 'Say "yes", "the second one", "read all", or ask another question…'
+                         : VA.hintFull ? 'Say "read all" for the full answer, or ask another question…'
+                                       : followUp ? "Anything else? I'm listening…" : "Listening…");
+        VA.hintFull = false; VA.liveEl = null;
+      }
+      const rec = carry || vaRecord({ noSpeech: followUp ? FOLLOW_WAIT_MS : FIRST_WAIT_MS, showLevel: true, onLive });
+      carry = null;
+      const blob = await rec.done;
+      if (!alive()) return;
+      if (!blob) { vaDropLive(); vaClose(); return; }    // nothing said: go away quietly
+      vaSet("thinking", "Getting your words…");
+      // Keep listening while this clip is turned into text: if it was only the wake word, the question
+      // that follows straight away is already being recorded.
+      const firstLive = VA.liveEl; VA.liveEl = null;
+      const next = vaRecord({ noSpeech: FOLLOW_WAIT_MS + 5000, showLevel: true, onLive });
+      try { q = (await postAudio(blob)).trim(); }
+      catch (e) { q = ""; }
+      if (!alive()) { next.stop(false); return; }
+      const wakeOnly = q && matchWake(q) === "";
+      if (wakeOnly) {
+        if (firstLive && firstLive.classList.contains("live")) firstLive.closest(".msg").remove();
+        next.stop(false); await next.done;
+        if (VA.liveEl && VA.liveEl.classList.contains("live")) VA.liveEl.closest(".msg").remove();
+        VA.liveEl = null;
+        await vaReply(ACTIVATION_RESPONSE);
+        q = null; followUp = false; continue;
+      }
+      next.stop(false); await next.done;                  // a real question (or nothing): drop the extra clip
+      if (VA.liveEl && VA.liveEl !== firstLive && VA.liveEl.classList.contains("live")) VA.liveEl.closest(".msg").remove();
+      VA.liveEl = firstLive;
+      if (!q) { vaDropLive(); await vaReply("Sorry, I didn't catch that."); followUp = true; continue; }
+    }
+    const wake = matchWake(q); if (wake !== null) q = wake;  // "Wake up bot, ..." said again
+    if (!q) { vaDropLive(); q = null; followUp = false; continue; }
+    const picked = vaPickSuggestion(q);
+    VA.offered = [];
+    if (picked) { q = picked; if (VA.liveEl) VA.liveEl.textContent = q; }
+    const cmd = picked ? null : vaCommand(q);
+    if (cmd) vaDropLive();
+    if (cmd === "close") { await vaReply("Okay."); vaClose(); return; }
+    if (cmd === "sleep") { await vaReply(VA.wakeOn ? SLEEP_RESPONSE : "Okay."); vaClose(); return; }
+    if (cmd === "full") {
+      await vaReply(VA.last ? fullSpeech(VA.last.d) : "There's no answer to read yet. Ask me something first.", VA.last && VA.last.el);
+      q = null; followUp = true; continue;
+    }
+    if (cmd === "repeat") {
+      await vaReply(VA.last ? spokenText(VA.last.d) : "There's nothing to repeat yet.", VA.last && VA.last.el);
+      q = null; followUp = true; continue;
+    }
+    if (cmd === "new") {
+      sessionId = newId(); thread.innerHTML = ""; VA.last = null;
+      await vaReply("Okay, new chat. What would you like to know?");
+      q = null; followUp = false; continue;
+    }
+    if (VA.liveEl) VA.liveEl.textContent = q; else vaLive(q);
+    vaSet("thinking", "Checking the numbers…");
+    while (busy) await sleep(200);                        // an earlier, interrupted question still finishing
+    if (!alive()) return;
+    let botEl = null;
+    let checking = null;                                  // a new answer takes 7-10 s: say so instead of silence
+    const checkTimer = setTimeout(() => { if (alive()) checking = vaSay(CHECKING_RESPONSE); }, CHECKING_AFTER_MS);
+    const d = await ask(q, { voice: true, userEl: VA.liveEl, botEl: el => botEl = el });
+    clearTimeout(checkTimer);
+    VA.liveEl = null;
+    if (!alive()) return;
+    if (checking) { await checking; if (!alive()) return; }  // let the phrase finish, then answer
+    q = null; followUp = true;
+    if (d) VA.last = { d, el: botEl };
+    await vaReply(d ? spokenText(d) : "Sorry, I couldn't get an answer just now. Please try again.", botEl);
+    const offer = alive() ? vaOfferText(d) : "";
+    if (offer) await vaReply(offer, botEl);
+    if (d && d.intent === "data_question" && alive())
+      vaSet("listening", VA.offered.length ? 'Say "yes", "the second one", "read all", or ask another question…'
+                                           : 'Say "read all" for the full answer, or ask another question…');
+    followUp = true; carry = null;
+    if (d && d.intent === "data_question") { VA.hintFull = true; }
+  }
+}
+
+// Tap the orb: while listening = "I'm done, go"; while thinking or speaking = interrupt and listen again.
+vorb.onclick = () => {
+  if (VA.phase === "listening" && VA.current) { VA.current.stop(true); return; }
+  speechSynthesis.cancel(); vaSpeaking(null);
+  if (VA.current) VA.current.stop(false);
+  vaConversation(null);
+};
+$("#vClose").onclick = vaClose;
+talkBtn.onclick = () => vaOpen();
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && VA.open) { e.preventDefault(); vaClose(); }
+  else if (e.code === "Space" && e.ctrlKey) { e.preventDefault(); VA.open ? vaClose() : vaOpen(); }
+});
+
+// "Wake up bot": the page listens continuously while it is open (on by default; the header button turns
+// it off, and the choice is remembered). Short clips of speech go to our Whisper (fast model) and are
+// checked for the wake word; silence is never sent. Browsers slow it down in background tabs.
+function showWake() {
+  wakeToggle.textContent = VA.wakeOn ? "👂 Wake up bot: on" : "👂 Wake up bot: off";
+  wakeToggle.title = VA.wakeOn ? 'Listening for "Wake up bot". Click to stop listening'
+                               : 'Click to listen for "Wake up bot" while this page is open';
+  wakeToggle.classList.toggle("wake-on", VA.wakeOn);
+}
+async function wakeStart() {
+  if (VA.wakeOn) return true;
+  try { await vaMic(); } catch (e) { setStatus(e.message, true); return false; }
+  if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));  // lets phones speak later
+  VA.wakeOn = true; showWake(); localStorage.setItem("wakeWord", "on");
+  wakeLoop();
+  return true;
+}
+function wakeStop() {
+  VA.wakeOn = false; showWake(); localStorage.setItem("wakeWord", "off");
+  if (VA.current && !VA.open) VA.current.stop(false);
+  if (!VA.open) vaReleaseMic();
+}
+wakeToggle.onclick = e => { e.stopPropagation(); VA.wakeOn ? wakeStop() : wakeStart(); };
+// Start listening on load. Browsers only speak after the user has clicked the page once, and ask for the
+// mic the first time, so if either is not allowed yet we start on the first click anywhere on the page.
+(async () => {
+  if (localStorage.getItem("wakeWord") === "off" || !navigator.mediaDevices) return;
+  let mic = "prompt";
+  try { mic = (await navigator.permissions.query({ name: "microphone" })).state; } catch (e) {}
+  if (mic === "denied") return;
+  const activated = navigator.userActivation ? navigator.userActivation.hasBeenActive : false;
+  if (mic === "granted" && activated) { wakeStart(); return; }
+  wakeToggle.textContent = '👂 Wake up bot: click anywhere to start';
+  document.addEventListener("pointerdown", function first(e) {
+    if (e.target.closest("#wakeToggle, #talkBtn")) return;  // those buttons handle themselves
+    document.removeEventListener("pointerdown", first, true);
+    if (localStorage.getItem("wakeWord") !== "off" && !VA.wakeOn) wakeStart();
+  }, true);
+})();
+async function wakeLoop() {
+  while (VA.wakeOn) {
+    if (VA.open || busy || !VA.stream) { await sleep(300); continue; }
+    // At most 4 s per clip: in a room with non-stop talk the clip never ends on silence, and in a 10 s clip
+    // the wake word gets lost among the other words.
+    const blob = await vaRecord({ endSilence: 700, noSpeech: 15000, maxMs: WAKE_CLIP_MS }).done;
+    if (!VA.wakeOn || VA.open || !blob) continue;
+    let text = "";
+    try { text = await postAudio(blob, "wake"); } catch (e) { await sleep(1000); continue; }
+    const q = matchWake(text);
+    if (q !== null && VA.wakeOn && !VA.open) vaOpen(q, true);
+  }
+}
+showWake();
+
+function autosize() { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; }
+input.addEventListener("input", autosize);
+input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submitInput(); } });
+$("#form").addEventListener("submit", e => { e.preventDefault(); submitInput(); });
+document.querySelectorAll(".starter").forEach(s => s.onclick = () => ask(s.dataset.q));
+$("#newChat").onclick = () => { sessionId = newId(); location.reload(); };
+
+fetch("/freshness").then(r => r.json()).then(d => {
+  const t = (d.datasets || []).find(x => x.dataset === "transform_sales");
+  if (!t) throw 0;
+  const upTo = new Date(t.data_up_to).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  $("#fresh").textContent = "Data up to " + upTo;
+}).catch(() => { $("#fresh").textContent = "Data status unknown"; $("#fresh").classList.add("down"); });
+
+// Restore this tab's conversation after a refresh
+fetch("/chat/" + encodeURIComponent(sessionId)).then(r => r.json()).then(d => {
+  (d.history || []).forEach(h => { addUser(h.question); const el = addBot();
+                                   renderAnswer(el, { answer: h.answer, suggestions: [] }); });
+}).catch(() => {});
+input.focus();
+</script>
+</body>
+</html>

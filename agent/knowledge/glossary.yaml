@@ -1,0 +1,111 @@
+# Business words -> metrics and columns (kind=glossary), and customer short names (meta.entity_alias).
+
+terms:
+  - term: revenue
+    synonyms: [sales, turnover, billing, business, top line, net sales]
+    means: net_revenue metric
+  - term: invoiced
+    synonyms: [invoice value, invoiced sales, product sales]
+    means: invoiced_revenue metric
+  - term: debit memo
+    synonyms: [debit note, price variation, PV bill, PV claim]
+    means: debit_memo_value metric; billing_group = 'debit_memo'
+  - term: credit memo
+    synonyms: [credit note, penalty, price reduction]
+    means: credit_memo_value metric; billing_group = 'credit_memo'
+  - term: return
+    synonyms: [sales return, credit for returns, rebill]
+    means: billing_group = 'return'; is_rebill_pair = true when a supplementary invoice rebills it
+  - term: units
+    synonyms: [quantity, numbers, nos, how many transformers, volume]
+    means: units_shipped metric
+  - term: MVA
+    synonyms: [capacity, MVA shipped, rating shipped]
+    means: mva_shipped metric
+  - term: rating
+    synonyms: [kVA, size, capacity of a transformer]
+    means: kva column (dim_material.kva, vw_product_mix.kva)
+  - term: distribution transformer
+    synonyms: [DTR, DT, distribution trafo]
+    means: transformer_type = 'distribution'
+  - term: power transformer
+    synonyms: [PTR, power trafo]
+    means: transformer_type = 'power'
+  - term: solar transformer
+    synonyms: [solar, inverter duty transformer]
+    means: transformer_type = 'solar'
+  - term: pad-mounted transformer
+    synonyms: [pad mount, padmount]
+    means: transformer_type = 'pad_mounted'
+  - term: amorphous core
+    synonyms: [AMT, amorphous]
+    means: core_type = 'amorphous'
+  - term: CRGO core
+    synonyms: [CRGO, silicon steel]
+    means: core_type = 'CRGO'
+  - term: winding
+    synonyms: [copper wound, aluminium wound, Cu, Al]
+    means: winding = 'copper' or 'aluminium'
+  - term: star rating
+    synonyms: [BEE star, energy efficiency level, star labelled]
+    means: star_rating 1-5; NULL = not labelled
+  - term: self-protected
+    synonyms: [CSP, completely self protected]
+    means: protection = 'CSP' (otherwise 'conventional')
+  - term: Kadapa plant
+    synonyms: [KDP, Kadapa, Kadapa unit, Kadapa factory, KDP plant, our plant]
+    means: "KDP = Kadapa, the plant that billed every line in this data. Kadapa/KDP questions cover ALL rows: add no filter (not a customer or state filter; Kadapa is not a customer location)"
+  - term: segment
+    synonyms: [sales segment, business segment, segment name, segment_name, KDP segment, Kadapa segment, market segment]
+    means: "the market column: 'domestic' (SAP segment KDP-Domestic Sales = Kadapa domestic sales) or 'export' (KDP-Export Sales = Kadapa export sales). 'By segment' = GROUP BY market"
+  - term: export
+    synonyms: [overseas, international, foreign customers, KDP-Export Sales, KDP Export, Kadapa export, export segment]
+    means: market = 'export'
+  - term: domestic
+    synonyms: [India, local, KDP-Domestic Sales, KDP Domestic, Kadapa domestic, domestic segment]
+    means: market = 'domestic'
+  - term: state
+    synonyms: [region, area, zone]
+    means: state column for India; region column = state in India, country abroad
+  - term: utility
+    synonyms: [discom, DISCOM, electricity board, power distribution company]
+    means: customers such as the power distribution companies and state electricity boards
+  - term: company total
+    synonyms: [group total, across states, overall for the company]
+    means: GROUP BY customer_group instead of customer_id
+  - term: spare parts
+    synonyms: [spares, accessories, tanks, radiators]
+    means: product_class = 'spare_part' (accessories such as OLTC and panels are 'accessory')
+  - term: scrap
+    synonyms: [scrap sale, waste sale, e-waste]
+    means: scrap_revenue metric; product_class = 'scrap'
+
+aliases:   # short name -> customer_group (+ state when the name is one state's company)
+  - {alias: APSPDCL, customer_group: SOUTHERN POWER DISTRIBUTION COMPANY, state: Andhra Pradesh}
+  - {alias: TSSPDCL, customer_group: SOUTHERN POWER DISTRIBUTION COMPANY, state: Telangana}
+  - {alias: TGSPDCL, customer_group: SOUTHERN POWER DISTRIBUTION COMPANY, state: Telangana}
+  - {alias: APEPDCL, customer_group: EASTERN POWER DISTRIBUTION COMPANY, state: Andhra Pradesh}
+  - {alias: APCPDCL, customer_group: CENTRAL POWER DISTRIBUTION, state: Andhra Pradesh}
+  - {alias: TSNPDCL, customer_group: NORTHERN POWER DISTRIBUTION COMPANY, state: Telangana}
+  - {alias: TGNPDCL, customer_group: NORTHERN POWER DISTRIBUTION COMPANY, state: Telangana}
+  - {alias: DGVCL, customer_group: DAKSHIN GUJARAT VIJ COMPANY LIMITED}
+  - {alias: PGVCL, customer_group: PASCHIM GUJARAT VIJ COMPANY LIMITED}
+  - {alias: UGVCL, customer_group: UTTAR GUJARAT VIJ COMPANY LIMITED}
+  - {alias: MGVCL, customer_group: MADHYA GUJARAT VIJ COMPANY LTD.}
+  - {alias: KSEB, customer_group: KERALA STATE ELECTRICITY BOARD}
+  - {alias: KSEBL, customer_group: KERALA STATE ELECTRICITY BOARD}
+  - {alias: WBSEDCL, customer_group: WEST BENGAL STATE ELECTRICITY}
+  - {alias: CSPDCL, customer_group: CHHATTISGARH STATE POWER DISTRIBUTI}
+  - {alias: BEST, customer_group: THE BRIHAN-MUMBAI ELECTRIC SUPPLY}
+  - {alias: JVVNL, customer_group: JAIPUR VIDYUT VITRAN NIGAM LIMITED}
+  - {alias: MPPKVVCL, customer_group: M.P. POORV KSHETRA VIDYUT}
+  - {alias: TPCODL, customer_group: TATA POWER CENTRAL ODISHA DISTRIBUT}
+  - {alias: TPSODL, customer_group: TP SOURTHERN ODISHA DISTRIBUTION LI}
+  - {alias: TPNODL, customer_group: TP NORTHERN ODISHA DISTRIBUTION LIM}
+  - {alias: TPDDL, customer_group: TATA POWER DELHI DISTRIBUTION LIMIT}
+  - {alias: BHEL, customer_group: BHARAT HEAVY ELECTRICALS LIMITED}
+  - {alias: MEIL, customer_group: MEGHA ENGINEERING AND INFRASTRUCTUR}
+  - {alias: L&T, customer_group: LARSEN & TOUBRO LIMITED}
+  - {alias: UTE, customer_group: ADMINISTRACIÓN NACIONAL DE USINAS}
+  - {alias: ENEL, customer_group: ENEL S.P.A.}
+  - {alias: ONNINEN, customer_group: ONNINEN OY}

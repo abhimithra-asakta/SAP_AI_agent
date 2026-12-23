@@ -1,0 +1,25 @@
+# Data loading and transform
+pandas
+psycopg[binary]
+python-dotenv
+PyYAML
+
+# Agent
+anthropic
+langgraph
+sqlglot
+pydantic
+numpy
+# Local embeddings; for a CPU-only torch install first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+sentence-transformers
+# Voice: local speech to text (downloads the Whisper model, ~480 MB for 'small', on first use)
+faster-whisper
+python-multipart
+
+# Interfaces
+fastapi
+uvicorn
+
+# Tests
+pytest

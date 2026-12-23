@@ -1,0 +1,191 @@
+# Worked question -> SQL pairs (kind=example), retrieved by hybrid search as few-shot guidance.
+# Keep these different from the questions in evals/golden.yaml, or the eval only measures recall.
+# Every SQL here is run by scripts/build_knowledge.py; a failing one stops the build.
+
+- id: net_revenue_fy
+  question: What was our total revenue in FY 2025-26?
+  sql: |
+    SELECT SUM(net_value) AS net_revenue
+    FROM mart.vw_revenue_daily
+    WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  note: net_revenue metric; whole fiscal year.
+
+- id: monthly_trend
+  question: Show the month-wise sales trend for last financial year
+  sql: |
+    SELECT month_label, net_revenue, units_shipped
+    FROM mart.vw_revenue_monthly_fy
+    WHERE fiscal_year = 'FY2025-26'
+    ORDER BY month_start
+
+- id: revenue_by_quarter
+  question: Quarter wise revenue split
+  sql: |
+    SELECT fiscal_year, fiscal_quarter, SUM(net_revenue) AS net_revenue
+    FROM mart.vw_revenue_monthly_fy
+    WHERE fiscal_year = 'FY2025-26'
+    GROUP BY fiscal_year, fiscal_quarter
+    ORDER BY fiscal_quarter
+
+- id: top_customers_period
+  question: Who were the top 10 customers in the first half of the year?
+  sql: |
+    SELECT customer_name, state, SUM(net_value) AS net_revenue
+    FROM mart.vw_revenue_daily
+    WHERE billing_date BETWEEN '2025-04-01' AND '2025-09-30'
+    GROUP BY customer_id, customer_name, state
+    ORDER BY net_revenue DESC
+    LIMIT 10
+  note: For part of a year rank from vw_revenue_daily, not vw_customer_revenue (whole years only).
+
+- id: company_across_states
+  question: How much did Southern Power buy in total across both states?
+  sql: |
+    SELECT customer_group, SUM(net_value) AS net_revenue,
+           SUM(net_value) FILTER (WHERE state = 'Andhra Pradesh') AS andhra_pradesh,
+           SUM(net_value) FILTER (WHERE state = 'Telangana') AS telangana
+    FROM mart.vw_revenue_daily
+    WHERE customer_group = 'SOUTHERN POWER DISTRIBUTION COMPANY'
+      AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+    GROUP BY customer_group
+  note: Only when the user asks for the company across states; otherwise filter one customer_id.
+
+- id: one_customer_month
+  question: DGVCL billing in December
+  sql: |
+    SELECT SUM(net_value) AS net_revenue, SUM(units_shipped) AS units_shipped
+    FROM mart.vw_revenue_daily
+    WHERE customer_id = 15
+      AND billing_date BETWEEN '2025-12-01' AND '2025-12-31'
+  note: Filter by the resolved customer_id(s), never by a name typed by the user. (15 = DGVCL in this build.)
+
+- id: revenue_by_state
+  question: Region wise sales
+  sql: |
+    SELECT region, market, SUM(net_value) AS net_revenue
+    FROM mart.vw_revenue_daily
+    WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+    GROUP BY region, market
+    ORDER BY net_revenue DESC
+
+- id: export_vs_domestic
+  question: Export versus domestic sales and share
+  sql: |
+    SELECT market, SUM(net_value) AS net_revenue,
+           ROUND(100 * SUM(net_value) / SUM(SUM(net_value)) OVER (), 2) AS share_pct
+    FROM mart.vw_revenue_daily
+    WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+    GROUP BY market
+
+- id: units_by_kva
+  question: How many transformers did we ship of each rating?
+  sql: |
+    SELECT kva, SUM(units_shipped) AS units_shipped, SUM(mva_shipped) AS mva_shipped
+    FROM mart.vw_revenue_daily
+    WHERE product_class = 'transformer' AND units_shipped <> 0
+      AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+    GROUP BY kva
+    ORDER BY kva
+
+- id: avg_price_rating
+  question: Average selling price of a 63 kVA transformer
+  sql: |
+    SELECT kva, SUM(net_value) FILTER (WHERE units_shipped <> 0) / NULLIF(SUM(units_shipped), 0) AS avg_price_per_unit,
+           SUM(units_shipped) AS units_shipped
+    FROM mart.vw_revenue_daily
+    WHERE kva = 63 AND product_class = 'transformer'
+      AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+    GROUP BY kva
+
+- id: transformer_type_mix
+  question: Sales mix by transformer type - distribution, power, solar
+  sql: |
+    SELECT transformer_type, SUM(units_shipped) AS units_shipped, SUM(mva_shipped) AS mva_shipped,
+           SUM(invoiced_revenue) AS invoiced_revenue
+    FROM mart.vw_product_mix
+    WHERE fiscal_year = 'FY2025-26' AND product_class = 'transformer'
+    GROUP BY transformer_type
+    ORDER BY mva_shipped DESC
+
+- id: amorphous_vs_crgo
+  question: Amorphous versus CRGO distribution transformers shipped
+  sql: |
+    SELECT core_type, SUM(units_shipped) AS units_shipped, SUM(mva_shipped) AS mva_shipped
+    FROM mart.vw_product_mix
+    WHERE fiscal_year = 'FY2025-26' AND transformer_type = 'distribution'
+    GROUP BY core_type
+
+- id: star_rating_mix
+  question: Units by star rating
+  sql: |
+    SELECT COALESCE(star_rating::text, 'not labelled') AS star_rating, SUM(units_shipped) AS units_shipped
+    FROM mart.vw_product_mix
+    WHERE fiscal_year = 'FY2025-26' AND product_class = 'transformer'
+    GROUP BY star_rating
+    ORDER BY star_rating NULLS LAST
+
+- id: debit_credit_memos
+  question: How much came from price variation debit notes and how much did we give in credit notes?
+  sql: |
+    SELECT SUM(debit_memo_value) AS debit_memo_value, SUM(credit_memo_value) AS credit_memo_value
+    FROM mart.vw_revenue_monthly_fy
+    WHERE fiscal_year = 'FY2025-26'
+
+- id: revenue_composition
+  question: Break revenue into invoices, debit memos, credit memos, scrap and services
+  sql: |
+    SELECT billing_group, SUM(net_value) AS net_value
+    FROM mart.vw_revenue_daily
+    WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+    GROUP BY billing_group
+    ORDER BY net_value DESC
+
+- id: scrap_by_material
+  question: What scrap did we sell and for how much?
+  sql: |
+    SELECT material, SUM(quantity) AS quantity, SUM(net_value) AS net_value
+    FROM mart.vw_revenue_daily
+    WHERE billing_group = 'scrap'
+      AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+    GROUP BY material
+    ORDER BY net_value DESC
+
+- id: yoy_same_period
+  question: Compare this quarter with the same quarter last year
+  sql: |
+    SELECT fiscal_year, SUM(net_revenue) AS net_revenue
+    FROM mart.vw_revenue_monthly_fy
+    WHERE fiscal_quarter = 'Q4' AND fiscal_year IN ('FY2024-25', 'FY2025-26')
+    GROUP BY fiscal_year
+    ORDER BY fiscal_year
+  note: Only FY2025-26 has data; say so when the comparison year is empty.
+
+- id: biggest_invoices
+  question: Show the five largest invoices last month
+  sql: |
+    SELECT f.invoice_number, f.billing_date, c.customer_name, SUM(f.net_value) AS net_value
+    FROM core.fact_billing_item f
+    JOIN core.dim_customer c ON c.customer_id = f.customer_id
+    WHERE f.billing_group = 'invoice'
+      AND f.billing_date BETWEEN '2026-03-01' AND '2026-03-31'
+    GROUP BY f.invoice_number, f.billing_date, c.customer_name
+    ORDER BY net_value DESC
+    LIMIT 5
+
+- id: new_customers_by_month
+  question: In which month did each customer first buy from us?
+  sql: |
+    SELECT customer_name, state, first_billing_date
+    FROM mart.vw_customer_revenue
+    WHERE fiscal_year = 'FY2025-26'
+    ORDER BY first_billing_date
+  note: History starts on 5 Apr 2025, so "first" means first in the loaded data.
+
+- id: working_day_average
+  question: Average billing per working day in March
+  sql: |
+    SELECT SUM(r.net_value) / (SELECT COUNT(*) FROM core.dim_date d
+                               WHERE d.date BETWEEN '2026-03-01' AND '2026-03-31' AND d.is_working_day)
+           AS avg_per_working_day
+    FROM mart.vw_revenue_daily r
+    WHERE r.billing_date BETWEEN '2026-03-01' AND '2026-03-31'

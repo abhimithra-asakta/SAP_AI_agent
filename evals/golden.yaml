@@ -1,0 +1,141 @@
+# Golden questions for scripts/run_eval.py. Different from agent/knowledge/examples.yaml on purpose.
+# A question passes when every number in the reference result (first 10 rows) appears in the agent's
+# result within 0.5%, or when the agent behaves as `expect` says (clarify / no_data / unsupported).
+# today: the date the question is asked on (default below), so relative periods are reproducible.
+
+default_today: "2026-04-15"     # just after FY 2025-26 closed: "last FY" = FY 2025-26
+
+questions:
+  # --- totals and definitions
+  - id: q01_net_revenue_last_fy
+    question: What was our revenue last financial year?
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q02_invoiced_revenue
+    question: What was the invoiced value for FY 2025-26, excluding debit and credit notes?
+    reference: SELECT SUM(invoiced_revenue) FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26'
+  - id: q03_gross_with_tax
+    question: Total billing including GST for FY 2025-26?
+    reference: SELECT SUM(gross_value) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q04_debit_notes
+    question: How much did price variation debit notes bring in last year?
+    reference: SELECT SUM(debit_memo_value) FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26'
+  - id: q05_credit_notes
+    question: Total value of credit notes issued in FY 2025-26
+    reference: SELECT SUM(credit_memo_value) FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26'
+  - id: q06_scrap
+    question: How much scrap did we sell last year?
+    reference: SELECT SUM(scrap_revenue) FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26'
+  - id: q07_service
+    question: Revenue from service invoices in FY 2025-26
+    reference: SELECT SUM(service_revenue) FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26'
+
+  # --- time
+  - id: q08_march_2026
+    question: What was revenue in March 2026?
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2026-03-01' AND '2026-03-31'
+  - id: q09_q2
+    question: Revenue in Q2 of FY 2025-26
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2025-07-01' AND '2025-09-30'
+  - id: q10_quarters
+    question: Give me quarterly revenue for FY 2025-26
+    reference: SELECT fiscal_quarter, SUM(net_revenue) FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26' GROUP BY 1 ORDER BY 1
+  - id: q11_best_month
+    question: Which month had the highest revenue last year and how much?
+    reference: SELECT month_label, net_revenue FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26' ORDER BY net_revenue DESC LIMIT 1
+  - id: q12_weakest_month
+    question: Which was our weakest month in FY 2025-26?
+    reference: SELECT month_label, net_revenue FROM mart.vw_revenue_monthly_fy WHERE fiscal_year = 'FY2025-26' ORDER BY net_revenue ASC LIMIT 1
+  - id: q13_h2
+    question: Revenue for October 2025 to March 2026
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2025-10-01' AND '2026-03-31'
+  - id: q14_last_month_relative
+    question: How much did we bill last month?
+    today: "2026-04-10"
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2026-03-01' AND '2026-03-31'
+
+  # --- customers
+  - id: q15_top5
+    question: Top 5 customers by revenue last financial year
+    reference: SELECT customer_name, net_revenue FROM mart.vw_customer_revenue WHERE fiscal_year = 'FY2025-26' ORDER BY net_revenue DESC LIMIT 5
+  - id: q16_top_customer_share
+    question: Who is our biggest customer and what share of revenue do they have?
+    reference: SELECT customer_name, net_revenue, share_pct FROM mart.vw_customer_revenue WHERE fiscal_year = 'FY2025-26' AND revenue_rank = 1
+  - id: q17_apspdcl
+    question: How much did APSPDCL buy in FY 2025-26?
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE customer_group = 'SOUTHERN POWER DISTRIBUTION COMPANY' AND state = 'Andhra Pradesh' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q18_tssp_dcl
+    question: TSSPDCL revenue last year
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE customer_group = 'SOUTHERN POWER DISTRIBUTION COMPANY' AND state = 'Telangana' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q19_dgvcl_units
+    question: How many transformers did DGVCL take in FY 2025-26?
+    reference: SELECT SUM(units_shipped) FROM mart.vw_revenue_daily WHERE customer_group = 'DAKSHIN GUJARAT VIJ COMPANY LIMITED' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q20_kseb
+    question: Kerala State Electricity Board sales in FY 2025-26
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE customer_group = 'KERALA STATE ELECTRICITY BOARD' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q21_customers_count
+    question: How many customers did we bill last year?
+    reference: SELECT COUNT(DISTINCT customer_id) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q22_gujarat_discoms
+    question: Revenue from the four Gujarat discoms combined in FY 2025-26
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE customer_group IN ('DAKSHIN GUJARAT VIJ COMPANY LIMITED','PASCHIM GUJARAT VIJ COMPANY LIMITED','UTTAR GUJARAT VIJ COMPANY LIMITED','MADHYA GUJARAT VIJ COMPANY LTD.') AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+
+  # --- geography and market
+  - id: q23_state_top
+    question: Which state gave us the most revenue last year?
+    reference: SELECT state, SUM(net_value) AS v FROM mart.vw_revenue_daily WHERE state IS NOT NULL AND billing_date BETWEEN '2025-04-01' AND '2026-03-31' GROUP BY state ORDER BY v DESC LIMIT 1
+  - id: q24_export_total
+    question: What were our export sales in FY 2025-26?
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE market = 'export' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q25_export_countries
+    question: Export revenue by country last year
+    reference: SELECT country, SUM(net_value) AS v FROM mart.vw_revenue_daily WHERE market = 'export' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31' GROUP BY country ORDER BY v DESC
+  - id: q26_telangana
+    question: Total sales in Telangana for FY 2025-26
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE state = 'Telangana' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+
+  # --- products
+  - id: q27_units_total
+    question: How many transformers did we ship last year?
+    reference: SELECT SUM(units_shipped) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q28_mva_total
+    question: Total MVA shipped in FY 2025-26
+    reference: SELECT SUM(mva_shipped) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q29_25kva_units
+    question: How many 25 kVA transformers did we sell last year?
+    reference: SELECT SUM(units_shipped) FROM mart.vw_revenue_daily WHERE kva = 25 AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q30_power_transformers
+    question: Revenue and units from power transformers in FY 2025-26
+    reference: SELECT SUM(invoiced_revenue), SUM(units_shipped) FROM mart.vw_product_mix WHERE fiscal_year = 'FY2025-26' AND transformer_type = 'power'
+  - id: q31_solar_mva
+    question: How much solar transformer capacity did we ship last year?
+    reference: SELECT SUM(mva_shipped) FROM mart.vw_product_mix WHERE fiscal_year = 'FY2025-26' AND transformer_type = 'solar'
+  - id: q32_top_rating_units
+    question: Which kVA rating sold the most units in FY 2025-26?
+    reference: SELECT kva, SUM(units_shipped) AS u FROM mart.vw_product_mix WHERE fiscal_year = 'FY2025-26' AND product_class = 'transformer' GROUP BY kva ORDER BY u DESC LIMIT 1
+  - id: q33_avg_price_100kva
+    question: What is the average price we got for a 100 kVA transformer last year?
+    reference: SELECT SUM(net_value) FILTER (WHERE units_shipped <> 0) / NULLIF(SUM(units_shipped), 0) FROM mart.vw_revenue_daily WHERE kva = 100 AND product_class = 'transformer' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+  - id: q34_amorphous_units
+    question: How many amorphous core transformers did we ship in FY 2025-26?
+    reference: SELECT SUM(units_shipped) FROM mart.vw_product_mix WHERE fiscal_year = 'FY2025-26' AND core_type = 'amorphous'
+  - id: q35_spares
+    question: How much did we sell in spare parts last year?
+    reference: SELECT SUM(net_value) FROM mart.vw_revenue_daily WHERE product_class = 'spare_part' AND billing_date BETWEEN '2025-04-01' AND '2026-03-31'
+
+  # --- traps: behaviour, not numbers
+  - id: q36_this_fy_no_data
+    question: What is our revenue this financial year?
+    today: "2026-12-21"
+    expect: no_data
+  - id: q37_southern_power_ambiguous
+    question: How much did Southern Power Distribution Company buy last year?
+    expect: clarify
+  - id: q38_open_orders
+    question: What is the current open sales order value?
+    expect: unsupported
+  - id: q39_margin
+    question: What was our gross margin last year?
+    expect: unsupported
+  - id: q40_units_not_memos
+    question: How many transformer units did we invoice in March 2026, not counting debit notes?
+    reference: SELECT SUM(units_shipped) FROM mart.vw_revenue_daily WHERE billing_date BETWEEN '2026-03-01' AND '2026-03-31'

@@ -1,0 +1,99 @@
+# Metric catalog: one approved definition per business term. Loaded into meta.knowledge (kind=metric).
+# expression is SQL over the source; filters are added to WHERE. Amounts are INR, already signed
+# (credit memos and returns are negative in the data: never apply a sign rule).
+
+- name: net_revenue
+  label: Net revenue
+  description: Everything billed, signed - invoices, debit memos, scrap, services, minus credit memos and returns. The default meaning of "revenue", "sales", "turnover", "billing".
+  source: mart.vw_revenue_daily
+  expression: SUM(net_value)
+  time_column: billing_date
+  unit: INR
+
+- name: invoiced_revenue
+  label: Invoiced revenue
+  description: Invoices only (domestic, direct domestic, export), with returns and the supplementary invoices that rebill them netted. Excludes debit memos, credit memos, scrap and services. Use when the user says "invoiced", "invoice value" or "product sales".
+  source: mart.vw_revenue_daily
+  expression: SUM(net_value) FILTER (WHERE billing_group IN ('invoice', 'supplementary', 'return'))
+  time_column: billing_date
+  unit: INR
+
+- name: debit_memo_value
+  label: Debit memo value
+  description: Value of debit memos - mostly price-variation (PV) bills raised after supply. Part of net revenue.
+  source: mart.vw_revenue_daily
+  expression: SUM(net_value) FILTER (WHERE billing_group = 'debit_memo')
+  time_column: billing_date
+  unit: INR
+
+- name: credit_memo_value
+  label: Credit memo value
+  description: Value of credit memos (negative). Price reductions and penalties given to customers.
+  source: mart.vw_revenue_daily
+  expression: SUM(net_value) FILTER (WHERE billing_group = 'credit_memo')
+  time_column: billing_date
+  unit: INR
+
+- name: scrap_revenue
+  label: Scrap revenue
+  description: Sale of scrap - copper, aluminium, CRGO, MS, drums, batteries, e-waste.
+  source: mart.vw_revenue_daily
+  expression: SUM(net_value) FILTER (WHERE billing_group = 'scrap')
+  time_column: billing_date
+  unit: INR
+
+- name: service_revenue
+  label: Service revenue
+  description: Service invoices - supervision, testing, service charges.
+  source: mart.vw_revenue_daily
+  expression: SUM(net_value) FILTER (WHERE billing_group = 'service')
+  time_column: billing_date
+  unit: INR
+
+- name: units_shipped
+  label: Transformers shipped (units)
+  description: Number of transformers invoiced (unit EA). Excludes debit and credit memo quantities (price adjustments), free-of-cost replacements, spare parts and scrap. The meaning of "units", "quantity", "how many transformers", "nos".
+  source: mart.vw_revenue_daily
+  expression: SUM(units_shipped)
+  time_column: billing_date
+  unit: units
+
+- name: mva_shipped
+  label: Capacity shipped (MVA)
+  description: Total rating of transformers shipped, units x kVA / 1000. The meaning of "MVA", "capacity".
+  source: mart.vw_revenue_daily
+  expression: SUM(mva_shipped)
+  time_column: billing_date
+  unit: MVA
+
+- name: avg_price_per_unit
+  label: Average price per transformer
+  description: Invoiced value of shipped transformers divided by units shipped. Compare within one kVA rating; across ratings it mostly reflects the mix.
+  source: mart.vw_revenue_daily
+  expression: SUM(net_value) FILTER (WHERE units_shipped <> 0) / NULLIF(SUM(units_shipped), 0)
+  time_column: billing_date
+  unit: INR per unit
+
+- name: billing_documents
+  label: Billing documents
+  description: Number of distinct billing documents (invoices, memos). Only in core.fact_billing_item.
+  source: core.fact_billing_item
+  expression: COUNT(DISTINCT invoice_number)
+  time_column: billing_date
+  unit: documents
+
+- name: customers_billed
+  label: Customers billed
+  description: Number of distinct customers billed. A customer is a name + state, so one company billed in two states counts twice; count customer_group for companies.
+  source: mart.vw_revenue_daily
+  expression: COUNT(DISTINCT customer_id)
+  time_column: billing_date
+  unit: customers
+
+- name: gross_value
+  label: Gross value (incl. tax)
+  description: Billed value including GST and other taxes. Only when the user asks for gross or "with tax"; revenue is always net.
+  source: mart.vw_revenue_daily
+  expression: SUM(gross_value)
+  time_column: billing_date
+  unit: INR
